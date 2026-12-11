@@ -8,3 +8,4 @@
 {"run":"evening","ts":"2026-12-10T08:42:51Z","pin_total":750,"pin_window":173,"poly_events":1296,"matched":84,"new_matches":44,"incomplete":223,"poly_error":"","seconds":89.0}
 {"run":"results","ts":"2026-12-10T21:11:22Z","checked":45,"new_results":44,"pending":1,"errors":0,"seconds":1.9}
 {"run":"evening","ts":"2026-12-11T09:58:51Z","pin_total":819,"pin_window":439,"poly_events":1717,"matched":219,"new_matches":181,"incomplete":485,"poly_error":"","seconds":123.7}
+{"run":"results","ts":"2026-12-11T22:15:19Z","checked":51,"new_results":47,"pending":4,"errors":0,"seconds":3.3}
