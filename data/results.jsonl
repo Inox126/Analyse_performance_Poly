@@ -602,3 +602,11 @@
 {"match_id":"pin_1641870013","result":"draw","resolved_at":"2026-12-16T01:26:53Z","source":"polymarket","yes_prices":{"home":0.0,"draw":1.0,"away":0.0}}
 {"match_id":"pin_1641870010","result":"home","resolved_at":"2026-12-16T01:26:53Z","source":"polymarket","yes_prices":{"home":1.0,"draw":0.0,"away":0.0}}
 {"match_id":"pin_1641915962","result":"away","resolved_at":"2026-12-16T01:26:53Z","source":"polymarket","yes_prices":{"home":0.0,"draw":0.0,"away":1.0}}
+{"match_id":"pin_1641797886","result":"draw","resolved_at":"2026-12-16T16:13:34Z","source":"polymarket","yes_prices":{"home":0.0,"draw":1.0,"away":0.0}}
+{"match_id":"pin_1641935506","result":"home","resolved_at":"2026-12-16T16:13:34Z","source":"polymarket","yes_prices":{"home":1.0,"draw":0.0,"away":0.0}}
+{"match_id":"pin_1641925464","result":"home","resolved_at":"2026-12-16T16:13:34Z","source":"polymarket","yes_prices":{"home":1.0,"draw":0.0,"away":0.0}}
+{"match_id":"pin_1641925465","result":"home","resolved_at":"2026-12-16T16:13:34Z","source":"polymarket","yes_prices":{"home":1.0,"draw":0.0,"away":0.0}}
+{"match_id":"pin_1641937640","result":"away","resolved_at":"2026-12-16T16:13:34Z","source":"polymarket","yes_prices":{"home":0.0,"draw":0.0,"away":1.0}}
+{"match_id":"pin_1641956094","result":"away","resolved_at":"2026-12-16T16:13:34Z","source":"polymarket","yes_prices":{"home":0.0,"draw":0.0,"away":1.0}}
+{"match_id":"pin_1641935500","result":"draw","resolved_at":"2026-12-16T16:13:34Z","source":"polymarket","yes_prices":{"home":0.0,"draw":1.0,"away":0.0}}
+{"match_id":"pin_1641937574","result":"home","resolved_at":"2026-12-16T16:13:34Z","source":"polymarket","yes_prices":{"home":1.0,"draw":0.0,"away":0.0}}
