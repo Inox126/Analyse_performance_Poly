@@ -89,3 +89,4 @@
 {"run":"close","ts":"2026-12-20T17:40:42Z","candidates":4,"captured":2,"duplicates":0,"absent":0,"out_of_window":2,"poly_fail":0,"seconds":2.0}
 {"run":"close","ts":"2026-12-20T17:50:44Z","candidates":6,"captured":4,"duplicates":0,"absent":0,"out_of_window":2,"poly_fail":0,"seconds":3.3}
 {"run":"close","ts":"2026-12-20T18:01:17Z","candidates":6,"captured":4,"duplicates":0,"absent":2,"out_of_window":0,"poly_fail":0,"seconds":3.3}
+{"run":"close","ts":"2026-12-20T18:10:46Z","candidates":4,"captured":4,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":3.4}
