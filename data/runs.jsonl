@@ -167,3 +167,4 @@
 {"run":"close","ts":"2026-12-22T19:31:10Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":1.0}
 {"run":"close","ts":"2026-12-22T19:40:52Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":1.0}
 {"run":"evening","ts":"2026-12-22T20:01:55Z","pin_total":376,"pin_window":46,"poly_events":123,"matched":19,"new_matches":18,"incomplete":36,"poly_error":"","seconds":41.8}
+{"run":"close","ts":"2026-12-22T20:20:52Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":0.8}
