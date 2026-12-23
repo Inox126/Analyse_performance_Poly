@@ -1047,3 +1047,4 @@
 {"match_id":"pin_1642148958","result":"home","resolved_at":"2026-12-23T05:31:05Z","source":"polymarket","yes_prices":{"home":1.0,"draw":0.0,"away":0.0}}
 {"match_id":"pin_1642252768","result":"home","resolved_at":"2026-12-23T05:31:05Z","source":"polymarket","yes_prices":{"home":1.0,"draw":0.0,"away":0.0}}
 {"match_id":"pin_1642241898","result":"draw","resolved_at":"2026-12-23T05:31:05Z","source":"polymarket","yes_prices":{"home":0.0,"draw":1.0,"away":0.0}}
+{"match_id":"pin_1642277615","result":"draw","resolved_at":"2026-12-23T12:34:46Z","source":"polymarket","yes_prices":{"home":0.0,"draw":1.0,"away":0.0}}
