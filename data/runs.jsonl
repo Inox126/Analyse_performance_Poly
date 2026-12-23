@@ -188,3 +188,4 @@
 {"run":"results","ts":"2026-12-23T12:34:46Z","checked":3,"new_results":1,"pending":2,"errors":0,"seconds":0.3}
 {"run":"close","ts":"2026-12-23T12:40:47Z","candidates":2,"captured":2,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":1.4}
 {"run":"close","ts":"2026-12-23T12:50:48Z","candidates":2,"captured":1,"duplicates":0,"absent":0,"out_of_window":1,"poly_fail":0,"seconds":1.1}
+{"run":"close","ts":"2026-12-23T14:31:07Z","candidates":2,"captured":2,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":1.4}
