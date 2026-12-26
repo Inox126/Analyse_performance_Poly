@@ -255,3 +255,4 @@
 {"run":"close","ts":"2026-12-26T11:20:47Z","candidates":5,"captured":1,"duplicates":0,"absent":0,"out_of_window":4,"poly_fail":0,"seconds":1.1}
 {"run":"close","ts":"2026-12-26T11:31:02Z","candidates":5,"captured":4,"duplicates":0,"absent":0,"out_of_window":1,"poly_fail":0,"seconds":2.4}
 {"run":"close","ts":"2026-12-26T11:40:59Z","candidates":4,"captured":4,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":1.9}
+{"run":"results","ts":"2026-12-26T11:50:32Z","checked":0,"new_results":0,"pending":0,"errors":0,"seconds":0.0}
