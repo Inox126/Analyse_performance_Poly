@@ -300,3 +300,4 @@
 {"run":"close","ts":"2026-12-27T08:50:48Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":0.8}
 {"run":"close","ts":"2026-12-27T10:31:03Z","candidates":3,"captured":3,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":2.4}
 {"run":"close","ts":"2026-12-27T10:40:42Z","candidates":3,"captured":3,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":1.7}
+{"run":"close","ts":"2026-12-27T10:50:49Z","candidates":5,"captured":3,"duplicates":0,"absent":0,"out_of_window":2,"poly_fail":0,"seconds":2.5}
