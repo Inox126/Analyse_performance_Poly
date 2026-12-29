@@ -370,3 +370,4 @@
 {"run":"results","ts":"2026-12-29T05:31:03Z","checked":29,"new_results":29,"pending":0,"errors":0,"seconds":4.0}
 {"run":"close","ts":"2026-12-29T08:20:50Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":0.8}
 {"run":"close","ts":"2026-12-29T08:31:07Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":1.1}
+{"run":"close","ts":"2026-12-29T08:41:07Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":0.9}
