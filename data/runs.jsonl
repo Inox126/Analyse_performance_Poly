@@ -401,3 +401,4 @@
 {"run":"close","ts":"2026-12-29T20:31:06Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":0.9}
 {"run":"close","ts":"2026-12-29T20:40:24Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":0.8}
 {"run":"results","ts":"2026-12-30T05:31:08Z","checked":59,"new_results":59,"pending":0,"errors":0,"seconds":9.8}
+{"run":"close","ts":"2026-12-30T08:11:03Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":1.0}
