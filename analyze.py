@@ -8,6 +8,7 @@ Questions posées :
   C. La méthode « value bet : Polymarket moins cher que la proba juste de Pinnacle » est-elle rentable ?
      -> ROI réel (frais inclus), valeur par rapport à la cote de clôture (CLV), par seuil / prix / issue / ligue,
         avec intervalles de confiance par rééchantillonnage (bootstrap par match).
+  D. Un écart repéré le soir vaut-il encore quelque chose à la clôture ? (CLV sur TOUS les prix, pas seulement les value bets)
 
 Usage :  python analyze.py                         (données dans data/)
          python analyze.py --data data_sim         (jeu simulé, voir tests/simulate_data.py)
@@ -36,9 +37,17 @@ parser.add_argument("--kelly", type=float, default=0.25, help="Fraction de Kelly
 parser.add_argument("--max-pct", type=float, default=0.05, help="Mise max en part du portefeuille (défaut : 5 %%)")
 parser.add_argument("--boot", type=int, default=2000, help="Nombre de rééchantillonnages bootstrap")
 parser.add_argument("--seed", type=int, default=1)
-parser.add_argument("--since", default="", help="Ne garder que les matchs à partir de cette date (AAAA-MM-JJ)")
+parser.add_argument("--since", default=None,
+                    help="Ne garder que les matchs à partir de cette date (AAAA-MM-JJ). Défaut : 2026-12-18 pour data/ "
+                         "(début des relevés réguliers), aucun filtre pour un autre dossier. --since \"\" pour tout garder")
+parser.add_argument("--max-desync", type=float, default=5.0, help="Écart maximal (minutes) entre les relevés Pinnacle et Polymarket d'un même match")
+parser.add_argument("--min-price", type=float, default=0.15, help="Prix d'achat minimal des paris « filtré » et de la partie D (défaut : 0.15)")
+parser.add_argument("--min-pts", type=float, default=1.5, help="Écart minimal proba juste − prix, en points, des paris « filtré » (défaut : 1.5)")
+parser.add_argument("--min-n", type=int, default=30, help="Sous ce nombre d'observations, pas d'intervalle de confiance affiché (défaut : 30)")
 parser.add_argument("--no-plots", action="store_true", help="Ne pas produire de graphiques")
 args = parser.parse_args()
+if args.since is None:
+    args.since = "2026-12-18" if Path(args.data) == Path("data") else ""
 
 np.seterr(invalid="ignore", divide="ignore")
 rng = np.random.default_rng(args.seed)
@@ -69,9 +78,16 @@ res_by = {}
 for r in results:
     res_by[r["match_id"]] = r                               # le dernier résultat écrase les précédents
 snap_eve, snap_cls = {}, {}
+n_desync = 0
 for s in snaps:
     if not s.get("matched"):
         continue
+    if s.get("pin_ts") and s.get("poly_ts"):
+        desync = abs((datetime.fromisoformat(s["poly_ts"].replace("Z", "+00:00"))
+                      - datetime.fromisoformat(s["pin_ts"].replace("Z", "+00:00"))).total_seconds()) / 60
+        if desync > args.max_desync:
+            n_desync += 1                                   # cotes relevées à des moments trop différents : faux écarts
+            continue
     mid = s["match_id"]
     if s["kind"] == "evening":
         if mid not in snap_eve or s["snap_ts"] > snap_eve[mid]["snap_ts"]:
@@ -162,6 +178,8 @@ lines.append(f"Données : {DATA}/ | frais Polymarket {args.fee:.1%} | retrait de
 
 # ── 0. Couverture ────────────────────────────────────────────────────────────
 lines.append("\n## 0. Couverture des données")
+lines.append(f"- Période : {'matchs à partir du ' + args.since if args.since else 'toutes les données'} | "
+             f"relevés écartés car Pinnacle et Polymarket à plus de {args.max_desync:g} min d'écart (toutes dates) : {n_desync}")
 n_void = int((ds["result"] == "void").sum())
 n_pend = int(ds["result"].isna().sum())
 n_eve = int((np.isfinite(PIN[("eve", "prop")]).all(1) & np.isfinite(POLY["eve"]).all(1)).sum())
@@ -358,10 +376,12 @@ else:
     cand["profit"] = np.where(cand["hit"], cand["G"] - 1, -1.0)
     tab = []
     for scen in ("soir", "cloture"):
-        for mode in ("retenu", "toutes"):
+        for mode in ("retenu", "filtré", "toutes"):
             for thr in thresholds:
                 sub = cand[(cand["scen"] == scen) & (cand["edge"] >= thr)]
-                if mode == "retenu" and len(sub):
+                if mode == "filtré":
+                    sub = sub[(sub["price"] >= args.min_price) & (100 * (sub["p_fair"] - sub["price"]) >= args.min_pts)]
+                if mode != "toutes" and len(sub):
                     sub = sub.loc[sub.groupby("match_id")["price"].idxmax()]      # comme ton script : cote la plus faible
                 if scen == "soir" and mode == "retenu" and abs(thr - args.main_threshold) < 1e-9:
                     sub_main = sub.copy()
@@ -383,18 +403,41 @@ else:
                 rb = bs[:, 0] / bs[:, 1]
                 lo, hi = np.percentile(rb, [2.5, 97.5])
                 row.update({"Cote moy.": (1 / sub["price"]).mean(), "Rentab. prévue %": 100 * sub["edge"].mean(),
-                            "Taux réussite %": 100 * sub["hit"].mean(), "ROI %": 100 * roi, "IC95 bas": 100 * lo, "IC95 haut": 100 * hi,
-                            "p (ROI≠0)": min(1.0, 2 * min((rb <= 0).mean(), (rb >= 0).mean()) + 1.0 / args.boot)})
+                            "Taux réussite %": 100 * sub["hit"].mean(), "ROI %": 100 * roi})
+                if nmatch >= args.min_n:                   # sur peu de paris, le bootstrap ignore les gros gains absents de l'échantillon
+                    row.update({"IC95 bas": 100 * lo, "IC95 haut": 100 * hi})
+                # Probabilité d'un ROI aussi bas ou pire, par simulation des résultats : si l'edge est nul, puis si l'edge prévu est réel.
+                # Un seul tirage par match : les paris d'un même match gagnent ou perdent ensemble.
+                code = pd.factorize(sub["match_id"])[0]
+                gg_, pp_ = sub["G"].to_numpy(), sub["p_fair"].to_numpy()
+                low_nul = low_edge = 0
+                n_sim = 10 * args.boot
+                step = max(1, int(2e7 // len(sub)))
+                for c0 in range(0, n_sim, step):
+                    c1 = min(n_sim, c0 + step)
+                    u = rng.random((c1 - c0, nmatch))[:, code]
+                    low_nul += int((((u < 1 / gg_) * gg_).mean(1) - 1 <= roi + 1e-9).sum())
+                    low_edge += int((((u < pp_) * gg_).mean(1) - 1 <= roi + 1e-9).sum())
+                row.update({"P si edge nul %": 100 * low_nul / n_sim, "P si edge réel %": 100 * low_edge / n_sim, "N CLV": int(M[:, 3].sum())})
                 if M[:, 3].sum() > 0:
                     clv = M[:, 2].sum() / M[:, 3].sum()
                     cb = bs[:, 2] / np.where(bs[:, 3] > 0, bs[:, 3], np.nan)
                     clo, chi = np.nanpercentile(cb, [2.5, 97.5])
-                    row.update({"CLV %": 100 * clv, "CLV bas": 100 * clo, "CLV haut": 100 * chi,
-                                "CLV>0 %": 100 * (sub["clv"].dropna() > 0).mean()})
+                    row.update({"CLV %": 100 * clv, "CLV>0 %": 100 * (sub["clv"].dropna() > 0).mean()})
+                    if (M[:, 3] > 0).sum() >= args.min_n:
+                        row.update({"CLV bas": 100 * clo, "CLV haut": 100 * chi})
                 tab.append(row)
                 if scen == "soir" and mode == "retenu" and abs(thr - args.main_threshold) < 1e-9:
                     verdict_strat = [row, g]
-    lines.append("```\n" + pd.DataFrame(tab).to_string(index=False, float_format="{:.2f}".format, na_rep="-") + "\n```")
+    cols = ["Scénario", "Paris", "Seuil %", "N paris", "N matchs", "Cote moy.", "Rentab. prévue %", "Taux réussite %", "ROI %", "IC95 bas", "IC95 haut",
+            "P si edge nul %", "P si edge réel %", "N CLV", "CLV %", "CLV bas", "CLV haut", "CLV>0 %"]
+    tdf = pd.DataFrame(tab).reindex(columns=cols)
+    tdf["N CLV"] = tdf["N CLV"].map(lambda v: "-" if pd.isna(v) else f"{v:.0f}")
+    lines.append("```\n" + tdf.to_string(index=False, float_format="{:.2f}".format, na_rep="-") + "\n```")
+    lines.append(f"« filtré » = comme « retenu », mais prix d'achat >= {args.min_price:.2f} et écart proba juste − prix >= {args.min_pts:g} points. "
+                 "« P si edge nul / réel » = probabilité d'obtenir un ROI aussi bas ou pire si la méthode ne vaut rien / si la rentabilité prévue est vraie : "
+                 "les deux élevées = l'échantillon ne permet pas de trancher. « N CLV » = paris ayant un relevé de clôture, seuls comptés dans le CLV. "
+                 f"Pas d'intervalle affiché sous {args.min_n} matchs ; détails masqués sous 5 paris.")
     lines.append("« retenu » = un pari par match, la cote la plus faible parmi ceux qui passent le seuil (comme ton script) ; "
                  "« toutes » = tous les paris qui passent le seuil. IC95 = intervalle de confiance par bootstrap sur les matchs.")
 
@@ -426,14 +469,65 @@ else:
         top_leagues = sm["league"].value_counts().head(8).index
         sm["Ligue"] = np.where(sm["league"].isin(top_leagues), sm["league"], "autres")
         for col in ("Prix d'achat", "Rentab. prévue", "Issue", "Côté", "Ligue"):
-            gg = sm.groupby(col, observed=True).agg(N=("profit", "size"), ROI=("profit", "mean"), Reussite=("hit", "mean"), CLV=("clv", "mean")).reset_index()
+            gg = sm.groupby(col, observed=True).agg(N=("profit", "size"), ROI=("profit", "mean"), Reussite=("hit", "mean"), N_CLV=("clv", "count"), CLV=("clv", "mean")).reset_index()
             gg["ROI"] *= 100
             gg["Reussite"] *= 100
             gg["CLV"] *= 100
-            gg = gg.rename(columns={"ROI": "ROI %", "Reussite": "Réussite %", "CLV": "CLV %"})
+            gg = gg.rename(columns={"ROI": "ROI %", "Reussite": "Réussite %", "N_CLV": "N CLV", "CLV": "CLV %"})
             gg["Fiabilité"] = np.where(gg["N"] < 30, "N faible", "")
             lines.append("```\n" + gg.to_string(index=False, float_format="{:.1f}".format, na_rep="-") + "\n```")
     bets_out = cand[(cand["edge"] >= min(thresholds))]
+
+# ── D. L'écart du soir vaut-il encore quelque chose à la clôture ? ───────────
+lines.append("\n## D. CLV sur tous les prix du soir (pas seulement les value bets)")
+lines.append(f"Chaque achat possible le soir (OUI et NON, 3 issues, prix entre {args.min_price:.2f} et {1 - args.min_price:.2f}), même non rentable, est comparé à la clôture, "
+             "frais et écart achat/vente compris. Aucun résultat de match n'est nécessaire. Si la méthode marche, le CLV doit monter avec la rentabilité prévue "
+             "et devenir positif dans les dernières tranches, face aux DEUX clôtures : celle de Pinnacle seule est indulgente, car ses erreurs du soir peuvent y persister.")
+verdict_clv = ""
+all_frames = []
+for side in ("OUI", "NON"):
+    if side == "OUI":
+        price, pf, pcl, ppo = QASK["eve"], PIN[("eve", args.devig)], PIN[("cls", args.devig)], POLY["cls"]
+    else:
+        price, pf, pcl, ppo = 1 - QBID["eve"], 1 - PIN[("eve", args.devig)], 1 - PIN[("cls", args.devig)], 1 - POLY["cls"]
+    G = (1 - args.fee * (1 - price)) / price
+    valid = (np.isfinite(price) & (price >= args.min_price) & (price <= 1 - args.min_price) & np.isfinite(pf) & np.isfinite(pcl) & np.isfinite(ppo)
+             & np.isfinite(POLY["eve"]))                     # POLY du soir : exclut les carnets à écart achat/vente trop large
+    ii, jj = np.nonzero(valid)
+    all_frames.append(pd.DataFrame({"match": ii, "edge": (pf * G - 1)[ii, jj], "clv_pin": (pcl * G - 1)[ii, jj], "clv_poly": (ppo * G - 1)[ii, jj]}))
+allp = pd.concat(all_frames, ignore_index=True)
+if allp["match"].nunique() < args.min_n:
+    lines.append(f"Pas assez de matchs avec relevé du soir et de clôture ({allp['match'].nunique()}).")
+else:
+    allp["Rentab. prévue"] = pd.cut(allp["edge"], [-10, -0.06, -0.04, -0.02, 0, 0.02, 10], right=False,
+                                    labels=["< -6 %", "-6 à -4 %", "-4 à -2 %", "-2 à 0 %", "0 à 2 %", ">= 2 %"])
+    tab = []
+    for lab, sub in allp.groupby("Rentab. prévue", observed=True):
+        g = sub.assign(one=1.0).groupby("match")[["clv_pin", "clv_poly", "one"]].sum()
+        M = g.to_numpy()
+        nmatch = M.shape[0]
+        row = {"Rentab. prévue": lab, "N prix": len(sub), "N matchs": nmatch, "Prévue %": 100 * sub["edge"].mean(),
+               "CLV Pinnacle %": 100 * sub["clv_pin"].mean(), "CLV Polymarket %": 100 * sub["clv_poly"].mean()}
+        if nmatch >= args.min_n:
+            bs = np.empty((args.boot, 3))
+            step = max(1, int(2e7 // max(1, M.size)))
+            for c0 in range(0, args.boot, step):
+                c1 = min(args.boot, c0 + step)
+                idx = rng.integers(0, nmatch, size=(c1 - c0, nmatch))
+                bs[c0:c1] = M[idx].sum(axis=1)
+            for k, nom in ((0, "Pin"), (1, "Poly")):
+                row[f"{nom} bas"], row[f"{nom} haut"] = 100 * np.percentile(bs[:, k] / bs[:, 2], [2.5, 97.5])
+        tab.append(row)
+    ddf = pd.DataFrame(tab).reindex(columns=["Rentab. prévue", "N prix", "N matchs", "Prévue %", "CLV Pinnacle %", "Pin bas", "Pin haut",
+                                             "CLV Polymarket %", "Poly bas", "Poly haut"])
+    lines.append("```\n" + ddf.to_string(index=False, float_format="{:.2f}".format, na_rep="-") + "\n```")
+    pos = allp[allp["edge"] >= 0]
+    n_pos = pos["match"].nunique()
+    verdict_clv = (f"{len(pos)} prix du soir rentables après frais sur {len(allp)} ({n_pos} matchs sur {allp['match'].nunique()})")
+    if n_pos:
+        verdict_clv += f", CLV {100 * pos['clv_pin'].mean():+.1f} % face à Pinnacle et {100 * pos['clv_poly'].mean():+.1f} % face à Polymarket"
+    if n_pos < args.min_n:
+        verdict_clv += " ; trop peu de matchs pour conclure"
 
 # ── Verdict ──────────────────────────────────────────────────────────────────
 lines.append("\n## Verdict")
@@ -445,13 +539,14 @@ if verdict_strat:
     row, g = verdict_strat
     npar = int(row["N paris"])
     lines.append(f"- Méthode (paris « retenu » du soir, seuil {args.main_threshold:.0%}) : {npar} paris, ROI {row.get('ROI %', np.nan):+.1f} % "
-                 f"[{row.get('IC95 bas', np.nan):+.1f} ; {row.get('IC95 haut', np.nan):+.1f}], rentabilité prévue {row.get('Rentab. prévue %', np.nan):+.1f} %.")
-    clv_ok = "CLV %" in row
+                 + (f"[{row['IC95 bas']:+.1f} ; {row['IC95 haut']:+.1f}]" if "IC95 bas" in row else "(intervalle non fiable)") + f", rentabilité prévue {row.get('Rentab. prévue %', np.nan):+.1f} %.")
+    clv_ok = "CLV bas" in row                                # CLV interprétable : assez de paris avec relevé de clôture
     if clv_ok:
-        lines.append(f"  CLV moyen {row['CLV %']:+.1f} % [{row['CLV bas']:+.1f} ; {row['CLV haut']:+.1f}].")
+        lines.append(f"  CLV moyen {row['CLV %']:+.1f} % [{row['CLV bas']:+.1f} ; {row['CLV haut']:+.1f}] sur {row['N CLV']} paris.")
+    else:
+        lines.append(f"  CLV non interprétable : {row.get('N CLV', 0)} pari(s) avec relevé de clôture (minimum {args.min_n}).")
     if npar < 300:
-        c_avg = float(sub_main["price"].mean()) if len(sub_main) else 0.35
-        sigma = np.sqrt((1 - c_avg) / c_avg)               # écart-type du profit par unité misée à ce prix
+        sigma = np.sqrt((sub_main["G"] - 1).mean())        # écart-type du profit par unité misée, moyenné sur les cotes réelles des paris
         need = int((1.96 * sigma / max(args.main_threshold, 1e-9)) ** 2)
         lines.append(f"  ⚠ Échantillon insuffisant ({npar} paris) : aucune conclusion ferme. Pour confirmer un edge net de {args.main_threshold:.0%} "
                      f"à partir du seul ROI il faudrait de l'ordre de {need} paris ; le CLV converge bien plus vite.")
@@ -464,7 +559,9 @@ if verdict_strat:
         else:
             lines.append("  -> CLV non significatif : pas de preuve d'avantage, ni d'inconvénient, avec ces données.")
 else:
-    lines.append("- Méthode : pas assez de paris au seuil principal pour conclure.")
+    lines.append(f"- Méthode : pas assez de paris au seuil principal pour conclure ({len(sub_main)}).")
+if verdict_clv:
+    lines.append(f"- CLV sur tous les prix (partie D) : {verdict_clv}.")
 
 # ── Sorties ──────────────────────────────────────────────────────────────────
 report = "\n".join(lines)
