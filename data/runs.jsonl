@@ -502,3 +502,4 @@
 {"run":"close","ts":"2027-01-02T16:10:43Z","candidates":5,"captured":5,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":2.8}
 {"run":"close","ts":"2027-01-02T16:20:45Z","candidates":6,"captured":5,"duplicates":0,"absent":0,"out_of_window":1,"poly_fail":0,"seconds":3.0}
 {"run":"close","ts":"2027-01-02T16:31:00Z","candidates":6,"captured":1,"duplicates":0,"absent":0,"out_of_window":5,"poly_fail":0,"seconds":2.3}
+{"run":"close","ts":"2027-01-02T16:40:41Z","candidates":1,"captured":1,"duplicates":0,"absent":0,"out_of_window":0,"poly_fail":0,"seconds":0.8}
